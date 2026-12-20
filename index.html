@@ -141,11 +141,18 @@ const history = document.getElementById("history");
 const messages = document.getElementById("messages");
 
 function choosePlayer(name){
-  player = name;
-  document.getElementById("mira").classList.toggle("active",name==="Mira");
-  document.getElementById("nikita").classList.toggle("active",name==="Nikita");
-  showStatus();
+    player = name;
+
+    document.getElementById("mira").classList.toggle("active",name==="Mira");
+    document.getElementById("nikita").classList.toggle("active",name==="Nikita");
+
+    document.querySelectorAll("#items button").forEach(button=>{
+        button.disabled = !ready || player !== currentTurn;
+    });
+
+    showStatus();
 }
+
 document.getElementById("mira").onclick=()=>choosePlayer("Mira");
 document.getElementById("nikita").onclick=()=>choosePlayer("Nikita");
 

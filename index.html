@@ -20,7 +20,36 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .player.active{outline:3px solid #fff}
 #tree{font-size:100px;line-height:1.2;margin:12px auto 0}
 #decorations{font-size:30px;line-height:1.8;min-height:80px;
-overflow-wrap:anywhere}
+overflow-wrap:anywhere} .tree-stage {
+  position: relative;
+  min-height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#tree {
+  position: relative;
+  z-index: 1;
+}
+
+#decorations {
+  position: absolute;
+  z-index: 2;
+  top: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  min-height: 140px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 24px;
+  line-height: 1.2;
+  pointer-events: none;
+}
 #status{color:#f5d88a;font-weight:bold;margin:12px}
 #history{font-size:14px;text-align:left;max-height:130px;overflow:auto}
 input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
@@ -41,8 +70,10 @@ input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
 </div>
 
 <div class="card">
-  <div id="tree">🌲</div>
-  <div id="decorations"></div>
+  <div class="tree-stage">
+    <div id="tree">🎄</div>
+    <div id="decorations"></div>
+  </div>
   <p>✨ Our Christmas tree ✨</p>
 </div>
 
@@ -140,7 +171,16 @@ onAuthStateChanged(auth,async(user)=>{
     onValue(ref(db,"rooms/"+room+"/decorations"),(snap)=>{
       const data=snap.val()||{};
       const list=Object.values(data);
-      decorations.textContent=list.map(x=>x.emoji).join(" ");
+      decorations.innerHTML="";
+list.forEach((x,i)=>{
+  const item=document.createElement("span");
+  item.textContent=x.emoji;
+  item.style.position="absolute";
+  item.style.left=(25+(i%4)*35)+"px";
+  item.style.top=(45+Math.floor(i/4)*35)+"px";
+  item.style.transform="translate(-50%,-50%)";
+  decorations.appendChild(item);
+});
       history.innerHTML="";
       list.slice().reverse().forEach(x=>{
         const p=document.createElement("p");

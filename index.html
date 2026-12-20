@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira & Nikita Christmas Tree</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#10251f;color:#fff;
+font-family:Arial,sans-serif;text-align:center}
+h1{color:#f5d88a;font-size:26px}
+.subtitle{color:#d8e8dc}
+.card{max-width:480px;margin:20px auto;padding:18px;
+background:#1b382e;border:1px solid #52745e;border-radius:18px}
+.players{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:12px 16px;
+font-size:15px;cursor:pointer;background:#e9c875;color:#26352b}
+button:disabled{opacity:.4;cursor:not-allowed}
+.player.active{outline:3px solid #fff}
+#tree{font-size:100px;line-height:1.2;margin:12px auto 0}
+#decorations{font-size:30px;line-height:1.8;min-height:80px;
+overflow-wrap:anywhere}
+#status{color:#f5d88a;font-weight:bold;margin:12px}
+#history{font-size:14px;text-align:left;max-height:130px;overflow:auto}
+input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
+.small{font-size:12px;color:#c8d8ce}
+</style>
+</head>
+<body>
+<h1>🎄 Our Christmas Tree 🎄</h1>
+<p class="subtitle">Mira & Nikita's little Christmas world</p>
+
+<div class="card">
+  <p>Who's decorating now?</p>
+  <div class="players">
+    <button class="player" id="mira">🌷 Mira</button>
+    <button class="player" id="nikita">❄️ Nikita</button>
+  </div>
+  <p id="status">Connecting...</p>
+</div>
+
+<div class="card">
+  <div id="tree">🌲</div>
+  <div id="decorations"></div>
+  <p>✨ Our Christmas tree ✨</p>
+</div>
+
+<div class="card">
+  <p>Choose a decoration</p>
+  <div class="players" id="items">
+    <button data-item="🔴">🔴 Bauble</button>
+    <button data-item="🟡">🟡 Gold bauble</button>
+    <button data-item="🎀">🎀 Ribbon</button>
+    <button data-item="🔔">🔔 Bell</button>
+    <button data-item="❄️">❄️ Snowflake</button>
+    <button data-item="🍬">🍬 Candy cane</button>
+    <button data-item="⭐">⭐ Star</button>
+    <button data-item="🎁">🎁 Gift</button>
+  </div>
+  <p class="small">Take turns adding decorations to the same tree.</p>
+</div>
+
+<div class="card">
+  <p>💌 Leave a Christmas message</p>
+  <input id="message" maxlength="120" placeholder="Write a little message...">
+  <button id="send">Send message</button>
+  <p id="messages"></p>
+</div>
+
+<div class="card">
+  <p>🎄 Decoration history</p>
+  <div id="history">Waiting for decorations...</div>
+</div>
+
+<p class="small">Made with Christmas spirit ❤️</p>
+
+<script type="module">
+import {initializeApp} from
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {getAuth,signInAnonymously,onAuthStateChanged} from
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {getDatabase,ref,onValue,push,set,update} from
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC0zF1HiFDJjjDMVzEHpFQ1N_zThcS7QUI",
+  authDomain: "mira-nikita-christmas.firebaseapp.com",
+  databaseURL: "https://mira-nikita-christmas-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "mira-nikita-christmas",
+  storageBucket: "mira-nikita-christmas.firebasestorage.app",
+  messagingSenderId: "180979326201",
+  appId: "1:180979326201:web:023552fdf3ec1406669628",
+  measurementId: "G-9WKF0BE5T2"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const room = "mira-nikita";
+const roomRef = ref(db,"rooms/"+room);
+
+let player = "";
+let currentTurn = "Mira";
+let ready = false;
+
+const status = document.getElementById("status");
+const decorations = document.getElementById("decorations");
+const history = document.getElementById("history");
+const messages = document.getElementById("messages");
+
+function choosePlayer(name){
+  player = name;
+  document.getElementById("mira").classList.toggle("active",name==="Mira");
+  document.getElementById("nikita").classList.toggle("active",name==="Nikita");
+  showStatus();
+}
+document.getElementById("mira").onclick=()=>choosePlayer("Mira");
+document.getElementById("nikita").onclick=()=>choosePlayer("Nikita");
+
+function showStatus(){
+  if(!ready){status.textContent="Connecting to the Christmas tree...";return;}
+  if(!player){status.textContent="Choose Mira or Nikita to join.";return;}
+  status.textContent = currentTurn===player
+    ? "✨ It's your turn, "+player+"!"
+    : "⏳ Waiting for "+currentTurn+"...";
+}
+
+onAuthStateChanged(auth,async(user)=>{
+  if(user){
+    ready=true;
+    const turnRef=ref(db,"rooms/"+room+"/turn");
+    onValue(turnRef,(snap)=>{
+      currentTurn=snap.val()||"Mira";
+      showStatus();
+      document.querySelectorAll("#items button").forEach(b=>{
+        b.disabled=!player||player!==currentTurn;
+      });
+    });
+    onValue(ref(db,"rooms/"+room+"/decorations"),(snap)=>{
+      const data=snap.val()||{};
+      const list=Object.values(data);
+      decorations.textContent=list.map(x=>x.emoji).join(" ");
+      history.innerHTML="";
+      list.slice().reverse().forEach(x=>{
+        const p=document.createElement("p");
+        p.textContent=x.by+" added "+x.emoji;
+        history.appendChild(p);
+      });
+      if(!list.length) history.textContent="The tree is waiting for its first decoration!";
+    });
+    onValue(ref(db,"rooms/"+room+"/message"),(snap)=>{
+      messages.textContent=snap.val()||"No messages yet ❤️";
+    });
+    showStatus();
+  }else{
+    status.textContent="Signing in...";
+  }
+});
+
+signInAnonymously(auth).catch((error)=>{
+  status.textContent="Connection error: "+error.message;
+});
+
+document.querySelectorAll("#items button").forEach(button=>{
+  button.onclick=async()=>{
+    if(!player||player!==currentTurn||!ready)return;
+    const emoji=button.dataset.item;
+    try{
+      await push(ref(db,"rooms/"+room+"/decorations"),{
+        emoji,by:player,createdAt:Date.now()
+      });
+      const next=player==="Mira"?"Nikita":"Mira";
+      await set(ref(db,"rooms/"+room+"/turn"),next);
+    }catch(error){
+      status.textContent="Could not add decoration. Please try again.";
+    }
+  };
+});
+
+document.getElementById("send").onclick=async()=>{
+  if(!player){status.textContent="Choose your name first.";return;}
+  const input=document.getElementById("message");
+  const value=input.value.trim();
+  if(!value)return;
+  try{
+    await set(ref(db,"rooms/"+room+"/message"),player+": "+value);
+    input.value="";
+  }catch(error){
+    status.textContent="Message could not be sent.";
+  }
+};
+</script>
+</body>
+</html>

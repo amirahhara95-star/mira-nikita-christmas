@@ -51,6 +51,13 @@ overflow-wrap:anywhere} .tree-stage {
   pointer-events: none;
 }
 #status{color:#f5d88a;font-weight:bold;margin:12px}
+#finalResult{display:none}
+.final-tree-stage{position:relative;min-height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#finalTree{font-size:112px;line-height:1.2;position:relative;z-index:1}
+#finalDecorations{position:absolute;z-index:2;top:55px;left:50%;transform:translateX(-50%);width:180px;min-height:140px;pointer-events:none}
+.final-decoration{position:absolute;font-size:24px;line-height:1.2;transform:translate(-50%,-50%)}
+.final-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#memoryCanvas{display:none;max-width:100%;border-radius:14px}
 #history{font-size:14px;text-align:left;max-height:130px;overflow:auto}
 input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
 .small{font-size:12px;color:#c8d8ce}
@@ -112,6 +119,25 @@ input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
   <button id="finishGame">Finish Decorating ✨</button>
   <p id="finalMessage"></p>
 </div>
+
+<div class="card" id="finalResult">
+  <h2 style="color:#f5d88a">🎄 Our Christmas Memory 🎄</h2>
+  <p><strong>Mira & Nikita</strong></p>
+  <div class="final-tree-stage">
+    <div id="finalTree">🌲</div>
+    <div id="finalDecorations"></div>
+  </div>
+  <p id="finalCounts"></p>
+  <p id="finalSavedMessage">A little tree, decorated together. ❤️</p>
+  <p id="finalSavedMessages"></p>
+  <div class="final-actions">
+    <button id="saveMemory">Save Our Memory 📸</button>
+    <button id="decorateAgain">Decorate Again 🎄</button>
+  </div>
+  <p class="small">Made with Christmas spirit by Mira & Nikita ❤️</p>
+  <canvas id="memoryCanvas" width="900" height="1100"></canvas>
+</div>
+
 <p class="small">Made with Christmas spirit ❤️</p>
 
 <script type="module">
@@ -142,6 +168,8 @@ const roomRef = ref(db,"rooms/"+room);
 let player = "";
 let currentTurn = "Mira";
 let ready = false;
+let latestDecorations = [];
+let latestMessage = "";
 
 const status = document.getElementById("status");
 const decorations = document.getElementById("decorations");
@@ -172,6 +200,85 @@ function showStatus(){
     : "⏳ Waiting for "+currentTurn+"...";
 }
 
+function renderDecorations(container, list){
+  container.innerHTML="";
+  list.forEach((x,i)=>{
+    const item=document.createElement("span");
+    item.className="final-decoration";
+    item.textContent=x.emoji;
+    item.style.left=(25+(i%4)*35)+"px";
+    item.style.top=(45+Math.floor(i/4)*35)+"px";
+    container.appendChild(item);
+  });
+}
+
+function updateFinalCounts(){
+  const miraCount=latestDecorations.filter(x=>x.by==="Mira").length;
+  const nikitaCount=latestDecorations.filter(x=>x.by==="Nikita").length;
+  document.getElementById("finalCounts").textContent =
+    "🌷 Mira: "+miraCount+" decorations  |  ❄️ Nikita: "+nikitaCount+" decorations";
+}
+
+function drawMemoryImage(){
+  const canvas=document.getElementById("memoryCanvas");
+  const ctx=canvas.getContext("2d");
+  const w=canvas.width, h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle="#10251f"; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#1b382e";
+  ctx.beginPath(); ctx.roundRect(35,35,w-70,h-70,34); ctx.fill();
+  ctx.strokeStyle="#52745e"; ctx.lineWidth=3;
+  ctx.stroke();
+
+  ctx.textAlign="center";
+  ctx.fillStyle="#f5d88a";
+  ctx.font="bold 48px Arial";
+  ctx.fillText("Our Christmas Memory",w/2,125);
+  ctx.fillStyle="#ffffff";
+  ctx.font="38px Arial";
+  ctx.fillText("Mira & Nikita",w/2,185);
+
+  ctx.font="190px Arial";
+  ctx.fillText("🌲",w/2,500);
+
+  // Use the exact same decoration list and position formula as the live game.
+  latestDecorations.forEach((x,i)=>{
+    const px=w/2-180+(25+(i%4)*35)*2;
+    const py=300+(45+Math.floor(i/4)*35)*2;
+    ctx.font="48px Arial";
+    ctx.fillText(x.emoji,px,py);
+  });
+
+  ctx.fillStyle="#f5d88a";
+  ctx.font="bold 32px Arial";
+  ctx.fillText("Mira: "+latestDecorations.filter(x=>x.by==="Mira").length+
+    " decorations",w/2,760);
+  ctx.fillText("Nikita: "+latestDecorations.filter(x=>x.by==="Nikita").length+
+    " decorations",w/2,810);
+
+  ctx.fillStyle="#ffffff";
+  ctx.font="30px Arial";
+  ctx.fillText("A little tree, decorated together.",w/2,890);
+  const message=latestMessage ? latestMessage : "No messages yet";
+  ctx.font="26px Arial";
+  wrapCanvasText(ctx,"💌 "+message,w/2,950,700,38);
+  ctx.fillStyle="#f5d88a";
+  ctx.font="bold 28px Arial";
+  ctx.fillText("Merry Christmas! ❤️",w/2,1040);
+}
+
+function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight){
+  const words=text.split(" ");
+  let line="", yy=y;
+  for(const word of words){
+    const test=line?line+" "+word:word;
+    if(ctx.measureText(test).width>maxWidth && line){
+      ctx.fillText(line,x,yy); line=word; yy+=lineHeight;
+    }else line=test;
+  }
+  if(line) ctx.fillText(line,x,yy);
+}
+
 onAuthStateChanged(auth,async(user)=>{
   if(user){
     ready=true;
@@ -185,36 +292,28 @@ onAuthStateChanged(auth,async(user)=>{
     });
     onValue(ref(db,"rooms/"+room+"/decorations"),(snap)=>{
       const data=snap.val()||{};
-      const list=Object.values(data);
-      decorations.innerHTML="";
-list.forEach((x,i)=>{
-  const item=document.createElement("span");
-  item.textContent=x.emoji;
-  item.style.position="absolute";
-  item.style.left=(25+(i%4)*35)+"px";
-  item.style.top=(45+Math.floor(i/4)*35)+"px";
-  item.style.transform="translate(-50%,-50%)";
-  decorations.appendChild(item);
-});
-      onValue(ref(db,"rooms/"+room+"/history"),(snap)=>{
-  const data=snap.val() || {};
-  const list=Object.values(data);
+      latestDecorations=Object.values(data);
+      renderDecorations(decorations, latestDecorations);
+      renderDecorations(document.getElementById("finalDecorations"), latestDecorations);
+      updateFinalCounts();
+    });
 
-  history.innerHTML="";
-
-  list.reverse().forEach(x=>{
-    const p=document.createElement("p");
-    p.textContent=x.by+" added "+x.emoji;
-    history.appendChild(p);
-  });
-
-  if(!list.length){
-    history.textContent="The tree is waiting for its first decoration!";
-  }
-});
+    onValue(ref(db,"rooms/"+room+"/history"),(snap)=>{
+      const data=snap.val() || {};
+      const list=Object.values(data).reverse();
+      history.innerHTML="";
+      list.forEach(x=>{
+        const p=document.createElement("p");
+        p.textContent=x.by+" added "+x.emoji;
+        history.appendChild(p);
+      });
+      if(!list.length) history.textContent="The tree is waiting for its first decoration!";
     });
     onValue(ref(db,"rooms/"+room+"/message"),(snap)=>{
-      messages.textContent=snap.val()||"No messages yet ❤️";
+      latestMessage=snap.val()||"";
+      messages.textContent=latestMessage||"No messages yet ❤️";
+      document.getElementById("finalSavedMessages").textContent =
+        latestMessage ? "💌 "+latestMessage : "💌 No messages yet ❤️";
     });
     showStatus();
   }else{
@@ -283,8 +382,28 @@ onValue(ref(db, "rooms/" + room + "/finished"), (snap) => {
     finished
       ? "🎄 Merry Christmas, Mira & Nikita! Your tree is complete! ❤️"
       : "";
+  document.getElementById("finalResult").style.display = finished ? "block" : "none";
+  if(finished){
+    renderDecorations(document.getElementById("finalDecorations"), latestDecorations);
+    updateFinalCounts();
+    document.getElementById("finalSavedMessages").textContent =
+      latestMessage ? "💌 "+latestMessage : "💌 No messages yet ❤️";
+  }
 });
   
+document.getElementById("saveMemory").onclick = () => {
+  drawMemoryImage();
+  const canvas=document.getElementById("memoryCanvas");
+  const link=document.createElement("a");
+  link.download="Mira-and-Nikita-Christmas-Memory.png";
+  link.href=canvas.toDataURL("image/png");
+  link.click();
+};
+
+document.getElementById("decorateAgain").onclick = () => {
+  document.getElementById("resetHistory").click();
+};
+
 document.getElementById("resetHistory").onclick = async () => {
     if (!confirm("Reset the entire Christmas tree and start a new game?")) return;
 
@@ -293,9 +412,15 @@ document.getElementById("resetHistory").onclick = async () => {
             decorations: null,
             history: null,
             turn: "Mira",
-            message: null
+            message: null,
+            finished: null
         });
 
+        latestDecorations=[];
+        latestMessage="";
+        document.getElementById("finalResult").style.display="none";
+        document.getElementById("finalDecorations").innerHTML="";
+        document.getElementById("finalSavedMessages").textContent="";
         document.getElementById("finalMessage").textContent = "";
         status.textContent = "🎄 The tree is ready for a fresh start!";
     } catch (error) {

@@ -54,8 +54,12 @@ overflow-wrap:anywhere} .tree-stage {
 #finalResult{display:none}
 .final-tree-stage{position:relative;min-height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #finalTree{font-size:112px;line-height:1.2;position:relative;z-index:1}
-#finalDecorations{position:absolute;z-index:2;top:55px;left:50%;transform:translateX(-50%);width:180px;min-height:140px;pointer-events:none}
+#finalDecorations{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none}
 .final-decoration{position:absolute;font-size:24px;line-height:1.2;transform:translate(-50%,-50%)}
+.final-tree-art{position:relative;width:min(100%,390px);height:360px;margin:auto}
+.final-tree-art svg{width:100%;height:100%;display:block}
+.final-tree-art .final-decoration{font-size:clamp(19px,5vw,29px);filter:drop-shadow(0 2px 2px #10251f);z-index:2}
+#finalResult{padding-bottom:24px}
 .final-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #memoryCanvas{display:none;max-width:100%;border-radius:14px}
 #history{font-size:14px;text-align:left;max-height:130px;overflow:auto}
@@ -124,8 +128,31 @@ input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
   <h2 style="color:#f5d88a">🎄 Our Christmas Memory 🎄</h2>
   <p><strong>Mira & Nikita</strong></p>
   <div class="final-tree-stage">
-    <div id="finalTree">🌲</div>
-    <div id="finalDecorations"></div>
+    <div class="final-tree-art" id="finalTreeArt">
+      <svg viewBox="0 0 400 360" role="img" aria-label="Christmas tree">
+        <defs>
+          <linearGradient id="pine" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2d8755"/><stop offset=".48" stop-color="#17613d"/><stop offset="1" stop-color="#0b3828"/>
+          </linearGradient>
+          <linearGradient id="pineLight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#55a96b"/><stop offset="1" stop-color="#145035"/>
+          </linearGradient>
+          <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#5b321d"/><stop offset=".5" stop-color="#9b6338"/><stop offset="1" stop-color="#4b2919"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="200" cy="339" rx="92" ry="12" fill="#081e18" opacity=".45"/>
+        <path d="M181 276 L219 276 L226 338 L174 338 Z" fill="url(#wood)"/>
+        <path d="M200 12 C183 47 151 73 132 105 C153 100 165 97 177 89 C150 128 117 160 83 194 C118 188 143 179 164 164 C133 213 95 246 51 282 C111 276 157 260 200 235 C243 260 289 276 349 282 C305 246 267 213 236 164 C257 179 282 188 317 194 C283 160 250 128 223 89 C235 97 247 100 268 105 C249 73 217 47 200 12Z" fill="url(#pine)"/>
+        <path d="M200 18 C181 59 159 81 135 106 C160 100 179 93 200 74 C221 93 240 100 265 106 C241 81 219 59 200 18Z" fill="url(#pineLight)" opacity=".9"/>
+        <path d="M200 82 C170 126 141 155 105 191 C142 185 174 170 200 143 C226 170 258 185 295 191 C259 155 230 126 200 82Z" fill="url(#pineLight)" opacity=".8"/>
+        <path d="M200 148 C165 202 127 239 76 278 C125 270 168 251 200 222 C232 251 275 270 324 278 C273 239 235 202 200 148Z" fill="url(#pineLight)" opacity=".78"/>
+        <g fill="none" stroke="#78bd7c" stroke-width="3" stroke-linecap="round" opacity=".55">
+          <path d="M199 30 L180 63 M201 30 L220 63 M187 91 L150 126 M213 91 L250 126 M174 161 L119 211 M226 161 L281 211 M155 236 L96 270 M245 236 L304 270"/>
+        </g>
+      </svg>
+      <div id="finalDecorations"></div>
+    </div>
   </div>
   <p id="finalCounts"></p>
   <p id="finalSavedMessage">A little tree, decorated together. ❤️</p>
@@ -170,6 +197,7 @@ let currentTurn = "Mira";
 let ready = false;
 let latestDecorations = [];
 let latestMessage = "";
+let finalTab = null;
 
 const status = document.getElementById("status");
 const decorations = document.getElementById("decorations");
@@ -202,12 +230,26 @@ function showStatus(){
 
 function renderDecorations(container, list){
   container.innerHTML="";
+  const isFinal = container.id === "finalDecorations";
+  const slots = [
+    [50,17],[40,29],[60,29],[31,41],[50,41],[69,41],
+    [24,54],[38,54],[50,54],[62,54],[76,54],
+    [19,68],[35,68],[50,68],[65,68],[81,68],
+    [29,81],[43,81],[57,81],[71,81]
+  ];
   list.forEach((x,i)=>{
     const item=document.createElement("span");
     item.className="final-decoration";
     item.textContent=x.emoji;
-    item.style.left=(25+(i%4)*35)+"px";
-    item.style.top=(45+Math.floor(i/4)*35)+"px";
+    if(isFinal){
+      const slot=slots[i%slots.length];
+      const extraRow=Math.floor(i/slots.length);
+      item.style.left=slot[0]+"%";
+      item.style.top=Math.min(92,slot[1]+extraRow*4)+"%";
+    }else{
+      item.style.left=(25+(i%4)*35)+"px";
+      item.style.top=(45+Math.floor(i/4)*35)+"px";
+    }
     container.appendChild(item);
   });
 }
@@ -265,6 +307,57 @@ function drawMemoryImage(){
   ctx.fillStyle="#f5d88a";
   ctx.font="bold 28px Arial";
   ctx.fillText("Merry Christmas! ❤️",w/2,1040);
+}
+
+
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+
+function openFinalMemoryTab(){
+  if(!finalTab || finalTab.closed) return;
+  const svg = document.querySelector("#finalTreeArt svg").outerHTML;
+  const slots = [
+    [50,17],[40,29],[60,29],[31,41],[50,41],[69,41],
+    [24,54],[38,54],[50,54],[62,54],[76,54],
+    [19,68],[35,68],[50,68],[65,68],[81,68],
+    [29,81],[43,81],[57,81],[71,81]
+  ];
+  const ornaments = latestDecorations.map((x,i)=>{
+    const p=slots[i%slots.length], extra=Math.floor(i/slots.length);
+    return `<span class="ornament" style="left:${p[0]}%;top:${Math.min(92,p[1]+extra*4)}%">${escapeHTML(x.emoji)}</span>`;
+  }).join("");
+  const miraCount=latestDecorations.filter(x=>x.by==="Mira").length;
+  const nikitaCount=latestDecorations.filter(x=>x.by==="Nikita").length;
+  const message=latestMessage ? "💌 "+latestMessage : "💌 No messages yet ❤️";
+  finalTab.document.open();
+  finalTab.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Our Christmas Memory — Mira & Nikita</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:24px 14px;background:#10251f;color:#fff;font-family:Arial,sans-serif;text-align:center}
+    .memory{max-width:760px;margin:20px auto;padding:30px 18px 34px;background:linear-gradient(145deg,#1d4334,#102c23);border:1px solid #64856d;border-radius:28px;box-shadow:0 18px 50px #06150f88}
+    h1{color:#f5d88a;font-size:clamp(25px,5vw,40px);margin:8px 0 10px}.subtitle{font-size:clamp(18px,3vw,25px);margin:0}
+    .tree{position:relative;width:min(100%,520px);height:clamp(330px,75vw,500px);margin:18px auto 10px}
+    .tree svg{width:100%;height:100%;display:block}.ornament{position:absolute;transform:translate(-50%,-50%);font-size:clamp(22px,4.8vw,36px);filter:drop-shadow(0 3px 3px #07170f);z-index:2}
+    .counts{color:#f5d88a;font-size:clamp(17px,3vw,23px);font-weight:bold;line-height:1.8;margin:12px 0}
+    .message{font-size:clamp(16px,2.8vw,21px);line-height:1.5;overflow-wrap:anywhere;margin:18px auto;max-width:600px}
+    .footer{color:#f5d88a;font-weight:bold;font-size:22px;margin-top:22px}
+    button{border:0;border-radius:12px;padding:13px 20px;background:#e9c875;color:#26352b;font-size:16px;margin:10px;cursor:pointer}
+    @media print{body{background:#10251f}.memory{box-shadow:none;break-inside:avoid}button{display:none}}
+  </style></head><body><main class="memory">
+  <h1>🎄 Our Christmas Memory 🎄</h1><p class="subtitle">Mira &amp; Nikita</p>
+  <div class="tree">${svg}${ornaments}</div>
+  <div class="counts">🌷 Mira: ${miraCount} decorations<br>❄️ Nikita: ${nikitaCount} decorations<br>Total: ${latestDecorations.length} decorations</div>
+  <p class="message">A little tree, decorated together. ❤️</p>
+  <p class="message">${escapeHTML(message)}</p>
+  <p class="footer">Merry Christmas! ❤️</p>
+  <button onclick="window.print()">Save / Print this memory</button>
+  </main></body></html>`);
+  finalTab.document.close();
 }
 
 function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight){
@@ -364,12 +457,24 @@ document.getElementById("send").onclick=async()=>{
 
   if (!confirm("Are you sure you want to finish decorating?")) return;
 
+  // Open the tab immediately during the button click so the browser allows it.
+  finalTab = window.open("", "_blank");
+  if(!finalTab){
+    status.textContent = "Please allow pop-ups for this site, then press Finish Decorating again.";
+    return;
+  }
+  finalTab.document.write("<!doctype html><title>Our Christmas Memory</title><body style='background:#10251f;color:white;font-family:Arial;text-align:center;padding:40px'>Preparing your Christmas memory…</body>");
+
   try {
     await set(ref(db, "rooms/" + room + "/finished"), true);
+    openFinalMemoryTab();
   } catch (error) {
-    status.textContent = "Could not finish the game.";
+    if(finalTab && !finalTab.closed) finalTab.close();
+    finalTab=null;
+    status.textContent = "Could not finish the game. Please try again.";
   }
 };
+
 
 onValue(ref(db, "rooms/" + room + "/finished"), (snap) => {
   const finished = snap.val() === true;
@@ -388,6 +493,7 @@ onValue(ref(db, "rooms/" + room + "/finished"), (snap) => {
     updateFinalCounts();
     document.getElementById("finalSavedMessages").textContent =
       latestMessage ? "💌 "+latestMessage : "💌 No messages yet ❤️";
+    if(finalTab && !finalTab.closed) openFinalMemoryTab();
   }
 });
   
@@ -405,29 +511,4 @@ document.getElementById("decorateAgain").onclick = () => {
 };
 
 document.getElementById("resetHistory").onclick = async () => {
-    if (!confirm("Reset the entire Christmas tree and start a new game?")) return;
-
-    try {
-        await update(ref(db, "rooms/" + room), {
-            decorations: null,
-            history: null,
-            turn: "Mira",
-            message: null,
-            finished: null
-        });
-
-        latestDecorations=[];
-        latestMessage="";
-        document.getElementById("finalResult").style.display="none";
-        document.getElementById("finalDecorations").innerHTML="";
-        document.getElementById("finalSavedMessages").textContent="";
-        document.getElementById("finalMessage").textContent = "";
-        status.textContent = "🎄 The tree is ready for a fresh start!";
-    } catch (error) {
-        status.textContent = "Could not reset the game. Please try again.";
-    }
-};
-  
-</script>
-</body>
-</html>
+    if (!c

@@ -193,13 +193,22 @@ list.forEach((x,i)=>{
   item.style.transform="translate(-50%,-50%)";
   decorations.appendChild(item);
 });
-      history.innerHTML="";
-      list.slice().reverse().forEach(x=>{
-        const p=document.createElement("p");
-        p.textContent=x.by+" added "+x.emoji;
-        history.appendChild(p);
-      });
-      if(!list.length) history.textContent="The tree is waiting for its first decoration!";
+      onValue(ref(db,"rooms/"+room+"/history"),(snap)=>{
+  const data=snap.val() || {};
+  const list=Object.values(data);
+
+  history.innerHTML="";
+
+  list.reverse().forEach(x=>{
+    const p=document.createElement("p");
+    p.textContent=x.by+" added "+x.emoji;
+    history.appendChild(p);
+  });
+
+  if(!list.length){
+    history.textContent="The tree is waiting for its first decoration!";
+  }
+});
     });
     onValue(ref(db,"rooms/"+room+"/message"),(snap)=>{
       messages.textContent=snap.val()||"No messages yet ❤️";
@@ -222,6 +231,9 @@ document.querySelectorAll("#items button").forEach(button=>{
       await push(ref(db,"rooms/"+room+"/decorations"),{
         emoji,by:player,createdAt:Date.now()
       });
+      await push(ref(db,"rooms/"+room+"/history"),{
+  emoji,by:player,createdAt:Date.now()
+});
       const next=player==="Mira"?"Nikita":"Mira";
       await set(ref(db,"rooms/"+room+"/turn"),next);
     }catch(error){
@@ -269,6 +281,15 @@ onValue(ref(db, "rooms/" + room + "/finished"), (snap) => {
       ? "🎄 Merry Christmas, Mira & Nikita! Your tree is complete! ❤️"
       : "";
 });
+  document.getElementById("resetHistory").onclick = async () => {
+  if (!confirm("Reset decoration history only?")) return;
+
+  try {
+    await set(ref(db, "rooms/" + room + "/history"), null);
+  } catch (error) {
+    status.textContent = "Could not reset history.";
+  }
+};
 </script>
 </body>
 </html>

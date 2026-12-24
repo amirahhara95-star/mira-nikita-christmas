@@ -281,15 +281,25 @@ onValue(ref(db, "rooms/" + room + "/finished"), (snap) => {
       ? "🎄 Merry Christmas, Mira & Nikita! Your tree is complete! ❤️"
       : "";
 });
-  document.getElementById("resetHistory").onclick = async () => {
-  if (!confirm("Reset decoration history only?")) return;
+  
+document.getElementById("resetHistory").onclick = async () => {
+    if (!confirm("Reset the entire Christmas tree and start a new game?")) return;
 
-  try {
-    await set(ref(db, "rooms/" + room + "/history"), null);
-  } catch (error) {
-    status.textContent = "Could not reset history.";
-  }
+    try {
+        await update(ref(db, "rooms/" + room), {
+            decorations: null,
+            history: null,
+            turn: "Mira",
+            message: null
+        });
+
+        document.getElementById("finalMessage").textContent = "";
+        status.textContent = "🎄 The tree is ready for a fresh start!";
+    } catch (error) {
+        status.textContent = "Could not reset the game. Please try again.";
+    }
 };
+  
 </script>
 </body>
 </html>

@@ -168,12 +168,19 @@ input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
 <p class="small">Made with Christmas spirit ❤️</p>
 
 <script type="module">
-import {initializeApp} from
-"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import {getAuth,signInAnonymously,onAuthStateChanged} from
-"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import {getDatabase,ref,onValue,push,set,update} from
-"https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+(async function startChristmasGame(){
+  const earlyStatus = document.getElementById("status");
+  if (earlyStatus) earlyStatus.textContent = "Loading Firebase SDK...";
+
+  try {
+    const [appSDK, authSDK, databaseSDK] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js")
+    ]);
+    const {initializeApp} = appSDK;
+    const {getAuth,signInAnonymously,onAuthStateChanged} = authSDK;
+    const {getDatabase,ref,onValue,push,set,update} = databaseSDK;
 
 const firebaseConfig = {
   apiKey: "AIzaSyC0zF1HiFDJjjDMVzEHpFQ1N_zThcS7QUI",
@@ -381,6 +388,9 @@ onAuthStateChanged(auth,async(user)=>{
       showStatus();
       document.querySelectorAll("#items button").forEach(b=>{
         b.disabled=!player||player!==currentTurn;
+      },(error)=>{
+        console.error("Turn listener failed:",error);
+        status.textContent="Database read error (turn): "+error.message;
       });
     });
     onValue(ref(db,"rooms/"+room+"/decorations"),(snap)=>{
@@ -389,6 +399,9 @@ onAuthStateChanged(auth,async(user)=>{
       renderDecorations(decorations, latestDecorations);
       renderDecorations(document.getElementById("finalDecorations"), latestDecorations);
       updateFinalCounts();
+    },(error)=>{
+      console.error("Decorations listener failed:",error);
+      status.textContent="Database read error (decorations): "+error.message;
     });
 
     onValue(ref(db,"rooms/"+room+"/history"),(snap)=>{
@@ -401,12 +414,18 @@ onAuthStateChanged(auth,async(user)=>{
         history.appendChild(p);
       });
       if(!list.length) history.textContent="The tree is waiting for its first decoration!";
+    },(error)=>{
+      console.error("History listener failed:",error);
+      status.textContent="Database read error (history): "+error.message;
     });
     onValue(ref(db,"rooms/"+room+"/message"),(snap)=>{
       latestMessage=snap.val()||"";
       messages.textContent=latestMessage||"No messages yet ❤️";
       document.getElementById("finalSavedMessages").textContent =
         latestMessage ? "💌 "+latestMessage : "💌 No messages yet ❤️";
+    },(error)=>{
+      console.error("Message listener failed:",error);
+      status.textContent="Database read error (message): "+error.message;
     });
     showStatus();
   }else{
@@ -415,7 +434,8 @@ onAuthStateChanged(auth,async(user)=>{
 });
 
 signInAnonymously(auth).catch((error)=>{
-  status.textContent="Connection error: "+error.message;
+  console.error("Firebase anonymous sign-in failed:", error);
+  status.textContent="Anonymous sign-in failed ("+(error.code||"unknown")+"): "+error.message;
 });
 
 document.querySelectorAll("#items button").forEach(button=>{
@@ -483,32 +503,4 @@ onValue(ref(db, "rooms/" + room + "/finished"), (snap) => {
     button.disabled = finished;
   });
 
-  document.getElementById("finalMessage").textContent =
-    finished
-      ? "🎄 Merry Christmas, Mira & Nikita! Your tree is complete! ❤️"
-      : "";
-  document.getElementById("finalResult").style.display = finished ? "block" : "none";
-  if(finished){
-    renderDecorations(document.getElementById("finalDecorations"), latestDecorations);
-    updateFinalCounts();
-    document.getElementById("finalSavedMessages").textContent =
-      latestMessage ? "💌 "+latestMessage : "💌 No messages yet ❤️";
-    if(finalTab && !finalTab.closed) openFinalMemoryTab();
-  }
-});
-  
-document.getElementById("saveMemory").onclick = () => {
-  drawMemoryImage();
-  const canvas=document.getElementById("memoryCanvas");
-  const link=document.createElement("a");
-  link.download="Mira-and-Nikita-Christmas-Memory.png";
-  link.href=canvas.toDataURL("image/png");
-  link.click();
-};
-
-document.getElementById("decorateAgain").onclick = () => {
-  document.getElementById("resetHistory").click();
-};
-
-document.getElementById("resetHistory").onclick = async () => {
-    if (!c
+  document.getElementById("finalMessage")

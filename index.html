@@ -103,7 +103,12 @@ input{width:100%;padding:12px;border-radius:10px;border:0;margin:8px 0}
   <p>🎄 Decoration history</p>
   <div id="history">Waiting for decorations...</div>
 </div>
-
+<div class="card">
+  <p>🎄 Game controls</p>
+  <button id="resetHistory">Reset History</button>
+  <button id="finishGame">Finish Decorating ✨</button>
+  <p id="finalMessage"></p>
+</div>
 <p class="small">Made with Christmas spirit ❤️</p>
 
 <script type="module">
@@ -237,6 +242,33 @@ document.getElementById("send").onclick=async()=>{
     status.textContent="Message could not be sent.";
   }
 };
+  document.getElementById("finishGame").onclick = async () => {
+  if (!player) {
+    status.textContent = "Choose your name first.";
+    return;
+  }
+
+  if (!confirm("Are you sure you want to finish decorating?")) return;
+
+  try {
+    await set(ref(db, "rooms/" + room + "/finished"), true);
+  } catch (error) {
+    status.textContent = "Could not finish the game.";
+  }
+};
+
+onValue(ref(db, "rooms/" + room + "/finished"), (snap) => {
+  const finished = snap.val() === true;
+
+  document.querySelectorAll("#items button").forEach(button => {
+    button.disabled = finished;
+  });
+
+  document.getElementById("finalMessage").textContent =
+    finished
+      ? "🎄 Merry Christmas, Mira & Nikita! Your tree is complete! ❤️"
+      : "";
+});
 </script>
 </body>
 </html>
